@@ -431,3 +431,23 @@ html, body {
 }
 .tab-pane { display: none; }
 .tab-pane.active { display: block; }
+
+.del-icon-btn {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--hint);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.del-icon-btn:active {
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger);
+}
