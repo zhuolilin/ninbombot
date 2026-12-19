@@ -322,6 +322,7 @@ function renderToBuy() {
             '</div>' +
             (sub.length ? ('<div class="card-meta">' + esc(sub.join(' · ')) + '</div>') : '') +
           '</div>' +
+          '<button class="del-icon-btn" title="Delete" aria-label="Delete" onclick="event.stopPropagation(); deleteToBuyItem(\'' + encName + '\')">✕</button>' +
         '</div>' +
       '</div>'
     );
@@ -349,6 +350,63 @@ function toggleToBuy(encName) {
       showToast('Sync failed: ' + (err && err.message ? err.message : 'error'));
     });
   }
+}
+
+function deleteToBuyItem(encName) {
+  var name = decodeURIComponent(encName);
+  var idx = -1;
+  for (var i = 0; i < STATE.toBuy.length; i++) {
+    if (STATE.toBuy[i].item === name) {
+      idx = i;
+      break;
+    }
+  }
+  if (idx === -1) return;
+  var removedItem = STATE.toBuy[idx];
+
+  STATE.toBuy.splice(idx, 1);
+  updateTabCounts();
+  renderToBuy();
+
+  if (!IS_LIVE_API) {
+    showToast('Deleted: ' + name, '↩ Undo', function() {
+      STATE.toBuy.splice(idx, 0, removedItem);
+      updateTabCounts();
+      renderToBuy();
+      showToast('Restored: ' + name);
+    }, 8000);
+    return;
+  }
+
+  callApi(
+    'deleteToBuy',
+    { item: name },
+    function(res) {
+      var deletedRow = res && res.deletedRow ? res.deletedRow : null;
+      showToast('Deleted: ' + name, '↩ Undo', function() {
+        if (!deletedRow) return;
+        callApi(
+          'restoreToBuy',
+          { rowValues: deletedRow },
+          function() {
+            STATE.toBuy.splice(Math.min(idx, STATE.toBuy.length), 0, removedItem);
+            updateTabCounts();
+            renderToBuy();
+            showToast('Restored: ' + name);
+          },
+          function(err) {
+            showToast('Undo failed: ' + (err && err.message ? err.message : 'error'));
+          }
+        );
+      }, 8000);
+    },
+    function(err) {
+      STATE.toBuy.splice(Math.min(idx, STATE.toBuy.length), 0, removedItem);
+      updateTabCounts();
+      renderToBuy();
+      showToast('Delete failed: ' + (err && err.message ? err.message : 'error'));
+    }
+  );
 }
 
 function addNewToBuy() {
